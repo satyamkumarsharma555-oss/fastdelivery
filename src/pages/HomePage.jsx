@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowRight,
   Clock,
@@ -44,9 +44,21 @@ export default function HomePage({
 }) {
   const activeAreas = serviceAreas.filter((a) => a.is_active !== false);
   const [pickupId, setPickupId] = useState(activeAreas[0]?.id || '');
-  const [dropId, setDropId] = useState(activeAreas[2]?.id || '');
+  const [dropId, setDropId] = useState(activeAreas[2]?.id || activeAreas[1]?.id || '');
   const [estimate, setEstimate] = useState(null);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!activeAreas.length) return;
+    if (!activeAreas.some((a) => a.id === pickupId)) {
+      const hq = activeAreas.find((a) => a.name.includes('Aurangabad Town')) || activeAreas[0];
+      setPickupId(hq.id);
+    }
+    if (!activeAreas.some((a) => a.id === dropId)) {
+      const daud = activeAreas.find((a) => a.name.includes('Daudnagar')) || activeAreas[1] || activeAreas[0];
+      setDropId(daud.id);
+    }
+  }, [serviceAreas]);
 
   const handleEstimate = (e) => {
     e.preventDefault();
