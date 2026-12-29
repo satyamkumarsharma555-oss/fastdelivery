@@ -192,69 +192,6 @@ const persistBooking = async (paymentStatus, paymentReference) => {
   if (insertErr) throw insertErr;
   return booking;
 };
-  
-    const bookingCode = `FD-AUR-${Math.floor(10000 + Math.random() * 90000)}`;
-
-    const { data: booking, error: insertErr } = await supabase
-      .from('fd_bookings')
-      .insert({
-        booking_code: bookingCode,
-        user_id: user.id,
-        pickup_address: pickup.address,
-        pickup_landmark: pickup.landmark || null,
-        pickup_pincode: pickup.pin_code,
-        pickup_block: pickup.block_name || 'Aurangabad',
-        pickup_lat: pickup.lat,
-        pickup_lng: pickup.lng,
-        drop_address: drop.address,
-        drop_landmark: drop.landmark || null,
-        drop_pincode: drop.pin_code,
-        drop_block: drop.block_name || 'Aurangabad',
-        drop_lat: drop.lat,
-        drop_lng: drop.lng,
-        sender_name: senderName.trim(),
-        sender_phone: senderPhone.trim(),
-        receiver_name: receiverName.trim(),
-        receiver_phone: receiverPhone.trim(),
-        item_category: category,
-        item_description: description.trim() || null,
-        package_weight_kg: Number(weightKg) || 1,
-        special_instructions: instructions.trim() || null,
-        parcel_photo_url: parcelPhotoUrl,
-        distance_km: distanceKm,
-        estimated_minutes: etaMinutes,
-        base_fare: fare.baseFare,
-        distance_fare: fare.distanceFare,
-        weight_fare: fare.weightFare,
-        platform_fee: fare.platformFee,
-        total_fare: fare.totalFare,
-        payment_method: paymentMethod,
-        payment_status: paymentStatus,
-        payment_reference: paymentReference || null,
-        status: 'finding_partner',
-      })
-      .select('*')
-      .single();
-
-    if (insertErr) throw insertErr;
-
-    await supabase.from('fd_booking_events').insert([
-      {
-        booking_id: booking.id,
-        status: 'booking_confirmed',
-        note: 'Booking confirmed by customer',
-        actor_id: user.id,
-      },
-      {
-        booking_id: booking.id,
-        status: 'finding_partner',
-        note: 'Searching for nearby verified delivery partner in Aurangabad',
-        actor_id: user.id,
-      },
-    ]);
-
-    onBookingCreated(booking);
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
