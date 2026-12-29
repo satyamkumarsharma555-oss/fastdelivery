@@ -141,21 +141,58 @@ export default function BookDeliveryPage({
     }
   };
 
-  const persistBooking = async (paymentStatus, paymentReference) => {
-    let parcelPhotoUrl = null;
+  const withTimeout = (promise, ms = 12000, label = 'Request') =>
+  Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error(`${label} timed out`)), ms)
+    ),
+  ]);
 
-    if (parcelPhoto && supabase && user) {
+const persistBooking = async (paymentStatus, paymentReference) => {
+  let parcelPhotoUrl = null;
+
+  if (parcelPhoto && supabase && user) {
+    try {
       const ext = parcelPhoto.name.split('.').pop() || 'jpg';
       const path = `${user.id}/${Date.now()}.${ext}`;
-      const { error: uploadErr } = await supabase.storage
-        .from('fd-parcel-photos')
-        .upload(path, parcelPhoto, { upsert: true });
+      const { error: uploadErr } = await withTimeout(
+        supabase.storage.from('fd-parcel-photos').upload(path, parcelPhoto, { upsert: true }),
+        10000,
+        'Photo upload'
+      );
       if (!uploadErr) {
-        const { data: pub } = supabase.storage.from('fd-parcel-photos').getPublicUrl(path);
+        const { data: pub } = supabase.storage
+          .from('fd-parcel-photos')
+          .getPublicUrl(path);
         parcelPhotoUrl = pub?.publicUrl || null;
       }
+    } catch (uploadErr) {
+      console.warn('Photo upload skipped:', uploadErr);
     }
+  }
 
+  const bookingCode = `FD-AUR-${Math.floor(10000 + Math.random() * 90000)}`;
+  const { data: booking, error: insertErr } = await withTimeout(
+    supabase
+      .from('fd_bookings')
+      .insert({
+        booking_code: bookingCode,
+        user_id: user.id,
+        payment_status: paymentStatus,
+        payment_reference: paymentReference,
+        parcel_photo_url: parcelPhotoUrl,
+      })
+      .select()
+      .single(),
+    12000,
+    'Booking insert'
+  );
+
+  if (insertErr) throw insertErr;
+  return booking;
+};
+  
     const bookingCode = `FD-AUR-${Math.floor(10000 + Math.random() * 90000)}`;
 
     const { data: booking, error: insertErr } = await supabase
