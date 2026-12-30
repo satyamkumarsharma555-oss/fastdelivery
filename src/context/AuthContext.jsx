@@ -99,15 +99,26 @@ export function AuthProvider({ children }) {
     }
   }, [user, ensureAndLoadProfile]);
 
-  const signOut = async () => {
+const signOut = async () => {
+  try {
     if (supabase) {
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) console.error('Supabase signOut error:', error);
     }
+  } catch (err) {
+    console.error('Logout failed:', err);
+  } finally {
+    Object.keys(localStorage).forEach((key) => {
+      if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+        localStorage.removeItem(key);
+      }
+    });
+    sessionStorage.clear();
     setUser(null);
     setProfile(null);
     setPartnerProfile(null);
-  };
-
+  }
+};
   return (
     <AuthContext.Provider
       value={{
